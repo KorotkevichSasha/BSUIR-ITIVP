@@ -2,6 +2,8 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const { createServer } = require('node:http');
+const { attachChat } = require('./realtime/chat');
 const { connectMongo, mongoose } = require('./mongodb/db');
 const { router: authRouter } = require('./mongodb/auth');
 const { router: postsRouter } = require('./mongodb/routes');
@@ -11,6 +13,14 @@ app.use(cors({ origin: ['http://localhost:5173', 'http://127.0.0.1:5173', 'http:
 app.use(express.json({ limit: '32kb' }));
 app.use('/media', express.static(path.join(__dirname, 'public/media')));
 app.get('/', (req, res) => res.json({ message: 'Game Media MongoDB API', storage: 'MongoDB', lab: 6 }));
+app.get('/health', async (_req, res) => {
+  try {
+    await mongoose.connection.db.command({ ping: 1 }, { timeoutMS: 2000 });
+    return res.json({ status: 'ok', mongo: 'ok' });
+  } catch {
+    return res.status(503).json({ status: 'unavailable', mongo: 'unavailable' });
+  }
+});
 app.use('/auth', authRouter);
 app.use('/posts', postsRouter);
 app.use((req, res) => res.status(404).json({ error: 'Route not found' }));
@@ -26,8 +36,15 @@ async function startServer() {
   if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is required');
   await connectMongo();
   await Promise.all([require('./mongodb/models/User').createIndexes(), require('./mongodb/models/Post').createIndexes()]);
-  const server = app.listen(Number(process.env.MONGO_PORT) || 3002, '127.0.0.1', () => console.log('MongoDB API: http://localhost:' + (process.env.MONGO_PORT || 3002)));
-  async function close() { server.close(); await mongoose.disconnect(); }
+  const server = createServer(app);
+  const io = attachChat(server);
+  const port = Number(process.env.MONGO_PORT) || 3002;
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, process.env.MONGO_HOST || '127.0.0.1', resolve);
+  });
+  console.log('MongoDB API: http://localhost:' + port);
+  async function close() { await io.close(); await mongoose.disconnect(); }
   process.once('SIGINT', close); process.once('SIGTERM', close);
   return server;
 }
