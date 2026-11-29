@@ -1,3 +1,4 @@
+import Chat from "./components/Chat.jsx";
 import { useState } from 'react';
 import PostList from './components/PostList.jsx';
 import AuthForm from './components/AuthForm.jsx';
@@ -11,6 +12,7 @@ export default function App() {
     setToken('');
     setNotice(message);
   }
+  if (import.meta.env.MODE === "chat" || window.location.pathname === "/chat") return <Chat />;
   return (
     <>
       <header className="site-header">
