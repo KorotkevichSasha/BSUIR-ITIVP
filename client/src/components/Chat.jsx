@@ -4,7 +4,7 @@ import './chat.css';
 
 const rooms = ['Общий', 'Rocket League', 'Cyberpunk 2077'];
 
-export default function Chat() {
+export default function Chat({ showBackLink = false }) {
   const [name, setName] = useState('');
   const [room, setRoom] = useState(rooms[0]);
   const [session, setSession] = useState(null);
@@ -18,7 +18,9 @@ export default function Chat() {
 
   useEffect(() => {
     if (!session) return;
-    const connection = io(import.meta.env.VITE_CHAT_URL || undefined, {
+    const chatUrl = import.meta.env.VITE_CHAT_URL
+      || (import.meta.env.DEV ? 'http://127.0.0.1:3003' : undefined);
+    const connection = io(chatUrl, {
       auth: session, autoConnect: false,
     });
     connection.on('connect', () => { setConnected(true); setNotice(''); });
@@ -66,6 +68,7 @@ export default function Chat() {
   }
 
   return <section className="live-chat">
+    {showBackLink && <a className="chat-back-link" href="/">← К публикациям</a>}
     <p className="eyebrow">GAME MEDIA · ЛР7</p>
     <h1>Чат игроков</h1>
     {session ? <>

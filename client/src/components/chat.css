@@ -1,5 +1,6 @@
 .live-chat{max-width:760px;margin:2rem auto;padding:1.5rem;background:#fff;border:1px solid #d8e1db;border-radius:16px;color:#173040}
 .live-chat h1{margin:.3rem 0 1rem;font-size:2rem}
+.chat-back-link{display:inline-block;margin-bottom:1rem;color:#315e48;font-size:.875rem;font-weight:600}
 .chat-info,.chat-form{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem}
 .chat-info{align-items:center}
 .chat-info strong{flex:1}

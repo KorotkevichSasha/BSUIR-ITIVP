@@ -22,6 +22,9 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .brand span { color: #a9c9a8; }
 .header-note { font-size: 12px; }
 .lab-label { margin-left: auto; color: #c7d9d2; font-size: 11px; white-space: nowrap; }
+.chat-nav-link { border: 1px solid #8eb7a4; border-radius: 7px; padding: 8px 12px; color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.chat-nav-link:hover { background: #315e48; }
+@media (max-width: 480px) { .site-header .lab-label { display: none; } .chat-nav-link { margin-left: auto; } }
 main { max-width: 1200px; margin: auto; padding: 44px 0 50px; scroll-margin-top: 90px; }
 .intro { display: flex; justify-content: space-between; gap: 30px; align-items: center; margin-bottom: 38px; }
 .eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #5b7b6e; margin: 0 0 12px; }
