@@ -6,7 +6,7 @@ import PostCard from './PostCard.jsx';
 
 const noop = () => {};
 
-export default function PostList({ onLogout = noop, onUnauthorized = noop }) {
+export default function PostList({ accountName = '', onLogout = noop, onUnauthorized = noop }) {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -143,7 +143,11 @@ export default function PostList({ onLogout = noop, onUnauthorized = noop }) {
   return (
     <>
       <div className="account-bar"><span>Общая коллекция · {IS_MONGO ? 'MongoDB' : 'PostgreSQL'}</span>
-        <button type="button" onClick={onLogout} disabled={Boolean(pending)}>Выйти</button></div>
+        <div className="account-actions">
+          {accountName && <span>Вы вошли как <strong>{accountName}</strong></span>}
+          <button type="button" onClick={() => onLogout()} disabled={Boolean(pending)}>Выйти</button>
+        </div>
+      </div>
       <section className="intro">
         <div><p className="eyebrow">ИГРОВЫЕ ПУБЛИКАЦИИ</p><h1>Моменты, которые<br />хочется сохранить.</h1>
           <p className="intro-text">Скриншоты и видео из любимых игр — в одной коллекции.</p></div>

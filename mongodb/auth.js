@@ -41,4 +41,6 @@ async function authenticate(req, res, next) {
   req.user = { id: user.id, email: user.email };
   return next();
 }
+router.get('/profile', authenticate, (req, res) => res.json(req.user));
+
 module.exports = { router, authenticate };

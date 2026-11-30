@@ -5,6 +5,8 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .auth-panel { max-width: 470px; margin: 25px auto 60px; }
 .auth-panel h1 { font-size: 28px; letter-spacing: -.5px; }
 .account-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 11px; color: #697b80; margin-bottom: 24px; }
+.account-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.account-actions strong { color: #315e48; overflow-wrap: anywhere; }
 .pending-badge { color: #936b27; font-size: 10px; margin-left: auto; }
 .media-link { display: inline-block; color: #365f50; font-size: 11px; margin: -6px 0 16px; }
 .loading-panel { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
