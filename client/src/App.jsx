@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Gamepad2, MessageCircle } from 'lucide-react';
 import Chat from './features/chat/Chat.jsx';
 import PostList from './features/posts/PostList.jsx';
 import AuthForm from './features/auth/AuthForm.jsx';
-import { clearToken, exchangeGoogle, fetchProfile, readToken, saveToken } from './lib/api.js';
+import { clearToken, fetchProfile, readToken } from './lib/api.js';
 
 const readVerificationToken = () => new URLSearchParams(window.location.hash.slice(1)).get('verify') || '';
 
@@ -13,8 +13,6 @@ export default function App() {
   const [notice, setNotice] = useState('');
   const [profile, setProfile] = useState(null);
   const [profileError, setProfileError] = useState('');
-  const [googleStatus, setGoogleStatus] = useState(() => new URLSearchParams(location.search).get('google'));
-  const googleHandled = useRef(false);
   const logout = useCallback((message = '') => {
     clearToken();
     setToken('');
@@ -29,27 +27,6 @@ export default function App() {
     setNotice('');
     setToken(nextToken);
   }, []);
-
-  useEffect(() => {
-    if (!googleStatus || googleHandled.current) return;
-    googleHandled.current = true;
-    async function finish() {
-      try {
-        if (googleStatus !== 'ok') throw new Error('Не удалось войти через Google. Попробуй снова или войди по паролю.');
-        const { token } = await exchangeGoogle();
-        saveToken(token);
-        onAuthenticated(token);
-      } catch (error) {
-        setNotice(error.message);
-      } finally {
-        const url = new URL(location.href);
-        url.searchParams.delete('google');
-        history.replaceState(null, '', url);
-        setGoogleStatus(null);
-      }
-    }
-    finish();
-  }, [googleStatus, onAuthenticated]);
 
   useEffect(() => {
     const update = () => setVerificationToken(readVerificationToken());
@@ -86,8 +63,7 @@ export default function App() {
         {profile && <a className="chat-nav-link icon-link" href="/chat"><MessageCircle size={16} aria-hidden="true" /> Чат игроков</a>}
       </header>
       <main id="main">
-        {googleStatus === 'ok' ? <p role="status">Завершаем вход через Google…</p>
-          : token && !verificationToken ? <PostList accountName={accountName} onLogout={logout} onUnauthorized={onUnauthorized} />
+        {token && !verificationToken ? <PostList accountName={accountName} onLogout={logout} onUnauthorized={onUnauthorized} />
           : <AuthForm onAuthenticated={onAuthenticated} notice={notice || (window.location.pathname === '/chat' ? 'Войди, чтобы открыть чат игроков.' : '')} verificationToken={verificationToken} onDismissVerification={() => setVerificationToken('')} />}
       </main>
       <footer>Game Media · Короткевич А. Г.</footer>

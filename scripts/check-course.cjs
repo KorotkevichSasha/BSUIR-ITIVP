@@ -28,7 +28,6 @@ async function check() {
   assert.deepEqual(await usernameProfile.json().then(({ email, name }) => ({ email, name })), {
     email: null, name: username,
   });
-  assert.equal((await post('google/session', {})).status, 401);
 
   assert.equal((await post('register', { email })).status, 202);
   assert.equal((await post('login', { email, password })).status, 401);

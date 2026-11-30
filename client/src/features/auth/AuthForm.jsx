@@ -133,10 +133,6 @@ export default function AuthForm({ onAuthenticated, notice, verificationToken = 
             </button>}
             {mode !== 'username' && <button type="button" disabled={busy} onClick={() => switchMode('username')}>Регистрация без почты</button>}
           </div>
-          {(mode === 'login' || mode === 'register') && options?.google &&
-            <a className="auth-provider" href="/api/auth/google/start">Войти через Google</a>}
-          {(mode === 'login' || mode === 'register') && options && !options.google &&
-            <p className="muted">Вход через Google пока не настроен.</p>}
         </div>
       </div>
     </section>

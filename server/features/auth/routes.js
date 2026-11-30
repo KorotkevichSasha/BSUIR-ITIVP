@@ -8,7 +8,6 @@ const Signup = require('./Signup');
 const { sendSignup } = require('./mail');
 const { mongoose } = require('../../config/db');
 
-const { installGoogleRoutes } = require('./google');
 
 const issuer = 'game-media-mongodb';
 const router = express.Router();
@@ -46,7 +45,9 @@ function playerName(user) {
   return user.name || user.email.split('@')[0].slice(0, 24);
 }
 
-installGoogleRoutes(router, { issueToken, readEmail, limit });
+router.get('/options', (_req, res) => res.set('Cache-Control', 'no-store').json({
+  localMail: process.env.SMTP_HOST === 'mail',
+}));
 
 router.post('/register-username', limit(12), async (req, res) => {
   const { username, password } = req.body || {};

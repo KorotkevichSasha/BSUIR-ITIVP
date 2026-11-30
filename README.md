@@ -27,12 +27,6 @@ docker compose up --build -d --wait
 `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_REQUIRE_TLS`, `MAIL_FROM` и `PUBLIC_APP_URL`.
 Отправитель должен быть разрешён SMTP-провайдером, а адрес приложения — доступен получателю.
 
-Для Google создай OAuth-клиент типа Web application в Google Cloud. Зарегистрируй точный адрес
-`http://localhost:8081/api/auth/google/callback` (при развёртывании используй домен приложения).
-В локальный `.env` добавь `GOOGLE_CLIENT_ID` и `GOOGLE_CLIENT_SECRET`, затем пересоздай контейнер
-командой `docker compose up -d backend`. Кнопка появится после загрузки страницы.
-Google-вход поддерживает Gmail и управляемые аккаунты Google Workspace.
-
 ## Структура
 
 | Папка | Назначение |
