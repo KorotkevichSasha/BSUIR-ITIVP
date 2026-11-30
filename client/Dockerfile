@@ -6,6 +6,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY index.html vite.config.js ./
 COPY src ./src
+COPY public ./public
 ENV VITE_API_URL=/api
 ENV VITE_STORAGE=mongo
 RUN npm run build

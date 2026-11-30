@@ -8,6 +8,7 @@ const { connectMongo, mongoose } = require('./mongodb/db');
 const { router: authRouter } = require('./mongodb/auth');
 const { router: postsRouter } = require('./mongodb/routes');
 const app = express();
+if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
 app.use(cors({ origin: ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173', 'http://127.0.0.1:4173'],
   allowedHeaders: ['Content-Type', 'Authorization'] }));
 app.use(express.json({ limit: '32kb' }));
@@ -35,7 +36,11 @@ app.use((error, req, res, next) => {
 async function startServer() {
   if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is required');
   await connectMongo();
-  await Promise.all([require('./mongodb/models/User').createIndexes(), require('./mongodb/models/Post').createIndexes()]);
+  await Promise.all([
+    require('./mongodb/models/User').createIndexes(),
+    require('./mongodb/models/Post').createIndexes(),
+    require('./mongodb/models/Signup').createIndexes(),
+  ]);
   const server = createServer(app);
   const io = attachChat(server);
   const port = Number(process.env.MONGO_PORT) || 3002;

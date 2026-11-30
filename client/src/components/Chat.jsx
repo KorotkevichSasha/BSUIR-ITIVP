@@ -70,7 +70,7 @@ export default function Chat({ showBackLink = false, accountName = '' }) {
 
   return <section className="live-chat">
     {showBackLink && <a className="chat-back-link" href="/">← К публикациям</a>}
-    <p className="eyebrow">GAME MEDIA · ЛР7</p>
+    <p className="eyebrow">GAME MEDIA</p>
     <h1>Чат игроков</h1>
     {session ? <>
       <div className="chat-info">

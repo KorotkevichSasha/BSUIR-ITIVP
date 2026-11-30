@@ -1,5 +1,14 @@
-name: game-media-lab8
+name: game-media-kursach
 services:
+  mail:
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: 100
+    volumes:
+      - maildata:/data
+    ports:
+      - "127.0.0.1:8026:8025"
   db:
     image: ${LAB8_MONGO_IMAGE:-mongo:8.2.11}
     volumes:
@@ -16,14 +25,24 @@ services:
       args:
         NODE_IMAGE: ${LAB8_NODE_IMAGE:-node:24-bookworm-slim}
     environment:
-      MONGO_URI: mongodb://db:27017/game_media_lab8
-      MONGO_DB_NAME: game_media_lab8
+      MONGO_URI: mongodb://db:27017/game_media_kursach
+      MONGO_DB_NAME: game_media_kursach
       MONGO_HOST: 0.0.0.0
       MONGO_PORT: 3002
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the local .env file}
+      TRUST_PROXY: 1
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:8081}
+      SMTP_HOST: ${SMTP_HOST:-mail}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-false}
+      MAIL_FROM: ${MAIL_FROM:-Game Media <hello@gamemedia.test>}
     depends_on:
       db:
         condition: service_healthy
+      mail:
+        condition: service_started
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 5s
@@ -36,9 +55,10 @@ services:
         NODE_IMAGE: ${LAB8_NODE_IMAGE:-node:24-bookworm-slim}
         NGINX_IMAGE: ${LAB8_NGINX_IMAGE:-nginx:alpine}
     ports:
-      - "127.0.0.1:${LAB8_PORT:-8080}:80"
+      - "127.0.0.1:8081:80"
     depends_on:
       backend:
         condition: service_healthy
 volumes:
   mongodata:
+  maildata:

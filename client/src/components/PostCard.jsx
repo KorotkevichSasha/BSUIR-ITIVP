@@ -3,8 +3,12 @@ import { mediaLink } from '../api.js';
 
 export default function PostCard({ post, onEdit, onDelete, disabled }) {
   const url = mediaLink(post.mediaUrl);
+  const localMedia = url && post.mediaUrl.startsWith('/media/');
   return (
     <article className="post-card" aria-label={post.title}>
+      {localMedia && (post.mediaType === 'video'
+        ? <video className="media-preview" src={url} controls preload="metadata" aria-label={post.title} />
+        : <img className="media-preview" src={url} loading="lazy" alt={post.title} />)}
       <div className="card-top">
         <span className={`type-badge ${post.mediaType}`}>{MEDIA_TYPES[post.mediaType]}</span>
         <span className="game-name">{post.game}</span>

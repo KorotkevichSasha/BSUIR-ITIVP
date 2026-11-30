@@ -50,6 +50,7 @@ export const updatePost = (id, body) => request(`/posts/${id}`, { method: 'PUT',
 export const deletePost = id => request(`/posts/${id}`, { method: 'DELETE' });
 export const login = body => request('/auth/login', { method: 'POST', body, auth: false });
 export const register = body => request('/auth/register', { method: 'POST', body, auth: false });
+export const verifyEmail = body => request('/auth/verify-email', { method: 'POST', body, auth: false });
 export const fetchProfile = signal => request(IS_MONGO ? '/auth/profile' : '/profile', { signal });
 
 export function mediaLink(url) {
