@@ -34,7 +34,25 @@ async function check() {
   const profile = await fetch(app + '/api/auth/profile', { headers: { Authorization: 'Bearer ' + session } });
   assert.equal(profile.status, 200);
   assert.equal((await profile.json()).name, name);
-  console.log('Registration, SMTP delivery, one-time verification, login and profile verified.');
+
+  const mediaUrl = '/media/night-city.svg';
+  const headers = { Authorization: 'Bearer ' + session, 'Content-Type': 'application/json' };
+  const created = await fetch(app + '/api/posts', {
+    method: 'POST', headers,
+    body: JSON.stringify({ title: 'Проверка коллекции', game: 'Game Media', mediaType: 'screenshot', mediaUrl, description: 'Тестовая публикация' }),
+  });
+  assert.equal(created.status, 201);
+  const { id } = await created.json();
+  const postUrl = app + '/api/posts/' + id;
+  try {
+    const post = await fetch(postUrl, { headers });
+    assert.equal(post.status, 200);
+    assert.equal((await post.json()).mediaUrl, mediaUrl);
+    assert.equal((await fetch(app + '/api' + mediaUrl)).status, 200);
+  } finally {
+    assert.equal((await fetch(postUrl, { method: 'DELETE', headers })).status, 200);
+  }
+  console.log('Registration, SMTP, verification, login, profile, publications and media verified.');
 }
 
 check().catch(error => {

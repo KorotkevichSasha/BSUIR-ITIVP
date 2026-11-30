@@ -1,10 +1,10 @@
-import Chat from "./components/Chat.jsx";
 import { useCallback, useEffect, useState } from 'react';
-import PostList from './components/PostList.jsx';
-import AuthForm from './components/AuthForm.jsx';
-import { clearToken, fetchProfile, readToken } from './api.js';
+import { ArrowLeft, Gamepad2, MessageCircle } from 'lucide-react';
+import Chat from './features/chat/Chat.jsx';
+import PostList from './features/posts/PostList.jsx';
+import AuthForm from './features/auth/AuthForm.jsx';
+import { clearToken, fetchProfile, readToken } from './lib/api.js';
 
-const standaloneChat = import.meta.env.MODE === 'chat';
 const readVerificationToken = () => new URLSearchParams(window.location.hash.slice(1)).get('verify') || '';
 
 export default function App() {
@@ -29,7 +29,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!token || standaloneChat) return;
+    if (!token) return;
     const controller = new AbortController();
     fetchProfile(controller.signal).then(user => {
       if (!controller.signal.aborted) setProfile(user);
@@ -43,19 +43,18 @@ export default function App() {
 
   const accountName = profile?.name || profile?.email?.split('@')[0].slice(0, 24) || '';
 
-  if (standaloneChat) return <Chat />;
   if (window.location.pathname === '/chat') {
     if (token && !profile) {
-      return <main><p role="status">{profileError || 'Загружаем профиль…'}</p><a href="/">← К публикациям</a></main>;
+      return <main><p role="status">{profileError || 'Загружаем профиль…'}</p><a className="chat-back-link icon-link" href="/"><ArrowLeft size={16} aria-hidden="true" /> К публикациям</a></main>;
     }
-    return <Chat showBackLink accountName={accountName} />;
+    return <Chat accountName={accountName} />;
   }
   return (
     <>
       <header className="site-header">
-        <a className="brand" href="/"><span className="brand-mark" aria-hidden="true">▶</span> GAME<span>MEDIA</span></a>
+        <a className="brand" href="/"><span className="brand-mark"><Gamepad2 size={20} aria-hidden="true" /></span> GAME<span>MEDIA</span></a>
         <span className="header-note">Скриншоты и видео из игр</span>
-        <a className="chat-nav-link" href="/chat">Чат игроков</a>
+        <a className="chat-nav-link icon-link" href="/chat"><MessageCircle size={16} aria-hidden="true" /> Чат игроков</a>
       </header>
       <main id="main">
         {token && !verificationToken ? <PostList accountName={accountName} onLogout={logout} onUnauthorized={onUnauthorized} />

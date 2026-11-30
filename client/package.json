@@ -4,12 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev:mongo": "vite --mode mongo",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run --environment jsdom",
-    "dev:chat": "vite --mode chat --strictPort --port 5174"
+    "test": "vitest run --environment jsdom"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
@@ -19,6 +17,7 @@
     "vitest": "^5.0.5"
   },
   "dependencies": {
+    "lucide-react": "^1.84.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "socket.io-client": "^4.8.4"
