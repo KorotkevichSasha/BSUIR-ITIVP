@@ -8,6 +8,8 @@ const Signup = require('./Signup');
 const { sendSignup } = require('./mail');
 const { mongoose } = require('../../config/db');
 
+const { installGoogleRoutes } = require('./google');
+
 const issuer = 'game-media-mongodb';
 const router = express.Router();
 const limit = max => rateLimit({
@@ -15,18 +17,51 @@ const limit = max => rateLimit({
   message: { error: 'Слишком много попыток. Попробуй через несколько минут.' },
 });
 const digest = token => createHash('sha256').update(token).digest('hex');
+const handleDomain = '@account.invalid';
+function handleEmail(value) {
+  const handle = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return /^[a-z0-9_]{3,24}$/.test(handle) ? handle + handleDomain : null;
+}
 function readEmail(value) {
   if (typeof value !== 'string') return null;
   const email = value.trim().toLowerCase();
-  return email.length <= 254 && /^[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(email) ? email : null;
+  return email.length <= 254 && !email.endsWith(handleDomain) && /^[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(email) ? email : null;
+}
+
+function issueToken(user) {
+  return jwt.sign({ id: user.id }, process.env.JWT_SECRET, {
+    algorithm: 'HS256', issuer, expiresIn: '1h',
+  });
 }
 
 function signIn(res, user, status = 200) {
-  const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, {
-    algorithm: 'HS256', issuer, expiresIn: '1h',
-  });
-  return res.status(status).json({ token });
+  return res.set('Cache-Control', 'no-store').status(status).json({ token: issueToken(user) });
 }
+
+function validNewPassword(password) {
+  return typeof password === 'string' && password.trim().length >= 10 && Buffer.byteLength(password, 'utf8') <= 72;
+}
+
+function playerName(user) {
+  return user.name || user.email.split('@')[0].slice(0, 24);
+}
+
+installGoogleRoutes(router, { issueToken, readEmail, limit });
+
+router.post('/register-username', limit(12), async (req, res) => {
+  const { username, password } = req.body || {};
+  const email = handleEmail(username);
+  if (!email || !validNewPassword(password)) {
+    return res.status(400).json({ error: 'Логин: 3–24 латинские буквы, цифры или _. Пароль: от 10 символов.' });
+  }
+  try {
+    const user = await User.create({ email, name: username.trim(), passwordHash: await bcrypt.hash(password, 12) });
+    return signIn(res, user, 201);
+  } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ error: 'Этот логин уже занят.' });
+    throw error;
+  }
+});
 
 router.post('/register', limit(12), async (req, res) => {
   const email = readEmail(req.body?.email);
@@ -66,7 +101,7 @@ router.post('/verify-email', limit(25), async (req, res) => {
   if (typeof name !== 'string' || !name.trim() || name.trim().length > 24) {
     return res.status(400).json({ error: 'Имя должно содержать от 1 до 24 символов.' });
   }
-  if (typeof password !== 'string' || password.trim().length < 10 || Buffer.byteLength(password, 'utf8') > 72) {
+  if (!validNewPassword(password)) {
     return res.status(400).json({ error: 'Пароль должен содержать от 10 символов и занимать не больше 72 байт.' });
   }
   const hash = digest(token);
@@ -87,33 +122,38 @@ router.post('/verify-email', limit(25), async (req, res) => {
 });
 
 router.post('/login', limit(30), async (req, res) => {
-  const email = readEmail(req.body?.email);
+  const identity = req.body?.identity ?? req.body?.email;
+  const email = readEmail(identity) || handleEmail(identity);
   const password = req.body?.password;
   if (!email || typeof password !== 'string' || !password || Buffer.byteLength(password, 'utf8') > 72) {
-    return res.status(400).json({ error: 'Проверь email и пароль.' });
+    return res.status(400).json({ error: 'Проверь email или логин и пароль.' });
   }
   const user = await User.findOne({ email }).select('+passwordHash');
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-    return res.status(401).json({ error: 'Неверный email или пароль.' });
+  if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
+    return res.status(401).json({ error: 'Неверный логин или пароль.' });
   }
   return signIn(res, user);
 });
 
-async function authenticate(req, res, next) {
-  const match = req.get('Authorization')?.match(/^Bearer (\S+)$/i);
-  if (!match) return res.status(401).json({ error: 'Bearer token is required' });
+async function userFromToken(token) {
+  if (typeof token !== 'string' || token.length > 4096) return null;
   let payload;
   try {
-    payload = jwt.verify(match[1], process.env.JWT_SECRET, { algorithms: ['HS256'], issuer });
-    if (!mongoose.isObjectIdOrHexString(payload.id)) throw new Error('Invalid id');
-  } catch {
-    return res.status(401).json({ error: 'Invalid or expired MongoDB token' });
-  }
+    payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'], issuer });
+    if (!mongoose.isObjectIdOrHexString(payload.id) || !Number.isSafeInteger(payload.exp)) return null;
+  } catch { return null; }
   const user = await User.findById(payload.id);
-  if (!user) return res.status(401).json({ error: 'User not found' });
-  req.user = { id: user.id, email: user.email, name: user.name };
+  return user ? { user, expiresAt: payload.exp * 1000 } : null;
+}
+
+async function authenticate(req, res, next) {
+  const match = req.get('Authorization')?.match(/^Bearer (\S+)$/i);
+  const session = await userFromToken(match?.[1]);
+  if (!session) return res.status(401).json({ error: 'Invalid or expired session' });
+  const { user } = session;
+  req.user = { id: user.id, email: user.email.endsWith(handleDomain) ? null : user.email, name: playerName(user) };
   return next();
 }
 
-router.get('/profile', authenticate, (req, res) => res.json(req.user));
-module.exports = { router, authenticate };
+router.get('/profile', authenticate, (req, res) => res.set('Cache-Control', 'no-store').json(req.user));
+module.exports = { router, authenticate, userFromToken, playerName };

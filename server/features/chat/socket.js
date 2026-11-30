@@ -1,8 +1,10 @@
 const { Server } = require('socket.io');
 const { randomUUID } = require('node:crypto');
+const { userFromToken, playerName } = require('../auth/routes');
 
 const rooms = ['Общий', 'Rocket League', 'Cyberpunk 2077'];
-const isAllowedOrigin = origin => !origin || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+const isAllowedOrigin = origin => !origin || origin === process.env.PUBLIC_APP_URL
+  || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 
 function attachChat(server) {
   const io = new Server(server, {
@@ -16,14 +18,19 @@ function attachChat(server) {
     io.to(room).emit('presence', { room, text, count: total(room) });
   }
 
-  io.use((socket, next) => {
-    const { name, room } = socket.handshake.auth || {};
-    if (typeof name !== 'string' || !name.trim() || name.trim().length > 24 || !rooms.includes(room)) {
-      return next(new Error('Укажи имя до 24 символов и выбери комнату'));
+  io.use(async (socket, next) => {
+    const { token, room } = socket.handshake.auth || {};
+    try {
+      const session = await userFromToken(token);
+      if (!session || session.expiresAt <= Date.now()) return next(new Error('Войди в Game Media, чтобы открыть чат.'));
+      if (!rooms.includes(room)) return next(new Error('Выбери комнату.'));
+      socket.data.name = playerName(session.user);
+      socket.data.expiresAt = session.expiresAt;
+      socket.data.room = room;
+      return next();
+    } catch {
+      return next(new Error('Чат временно недоступен.'));
     }
-    socket.data.name = name.trim();
-    socket.data.room = room;
-    next();
   });
 
   io.on('connection', socket => {
@@ -32,9 +39,14 @@ function attachChat(server) {
     socket.emit('history', history.get(room));
     announce(room, name + ' вошёл в комнату');
     let nextMessageAt = 0;
+    const expiration = setTimeout(() => {
+      socket.emit('session:expired');
+      socket.disconnect(true);
+    }, Math.max(0, socket.data.expiresAt - Date.now()));
 
     socket.on('chat:send', (value, acknowledge) => {
       const reply = typeof acknowledge === 'function' ? acknowledge : () => {};
+      if (Date.now() >= socket.data.expiresAt) return reply({ error: 'Сессия истекла. Войди заново.' });
       const text = typeof value === 'string' ? value.trim() : '';
       if (!text || text.length > 280) return reply({ error: 'От 1 до 280 символов' });
       if (Date.now() < nextMessageAt) return reply({ error: 'Подожди секунду перед отправкой' });
@@ -47,7 +59,10 @@ function attachChat(server) {
       reply({ ok: true });
     });
 
-    socket.on('disconnect', () => announce(room, name + ' вышел из комнаты'));
+    socket.on('disconnect', () => {
+      clearTimeout(expiration);
+      announce(room, name + ' вышел из комнаты');
+    });
   });
   return io;
 }

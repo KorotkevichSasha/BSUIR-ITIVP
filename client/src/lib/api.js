@@ -49,6 +49,9 @@ export const updatePost = (id, body) => request(`/posts/${id}`, { method: 'PUT',
 export const deletePost = id => request(`/posts/${id}`, { method: 'DELETE' });
 export const login = body => request('/auth/login', { method: 'POST', body, auth: false });
 export const register = body => request('/auth/register', { method: 'POST', body, auth: false });
+export const registerUsername = body => request('/auth/register-username', { method: 'POST', body, auth: false });
+export const fetchAuthOptions = signal => request('/auth/options', { signal, auth: false });
+export const exchangeGoogle = () => request('/auth/google/session', { method: 'POST', auth: false });
 export const verifyEmail = body => request('/auth/verify-email', { method: 'POST', body, auth: false });
 export const fetchProfile = signal => request('/auth/profile', { signal });
 

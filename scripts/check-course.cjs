@@ -16,6 +16,20 @@ async function post(path, body) {
 }
 
 async function check() {
+  const username = 'player_' + randomBytes(5).toString('hex');
+  assert.equal((await post('register-username', { username, password })).status, 201);
+  assert.equal((await post('register-username', { username, password })).status, 409);
+  const usernameLogin = await post('login', { identity: username.toUpperCase(), password });
+  assert.equal(usernameLogin.status, 200);
+  const usernameSession = (await usernameLogin.json()).token;
+  const usernameProfile = await fetch(app + '/api/auth/profile', {
+    headers: { Authorization: 'Bearer ' + usernameSession },
+  });
+  assert.deepEqual(await usernameProfile.json().then(({ email, name }) => ({ email, name })), {
+    email: null, name: username,
+  });
+  assert.equal((await post('google/session', {})).status, 401);
+
   assert.equal((await post('register', { email })).status, 202);
   assert.equal((await post('login', { email, password })).status, 401);
   const inbox = await (await fetch(mail + '/api/v1/messages')).json();
@@ -52,7 +66,7 @@ async function check() {
   } finally {
     assert.equal((await fetch(postUrl, { method: 'DELETE', headers })).status, 200);
   }
-  console.log('Registration, SMTP, verification, login, profile, publications and media verified.');
+  console.log('Username login, SMTP, verification, login, profile, publications and media verified.');
 }
 
 check().catch(error => {

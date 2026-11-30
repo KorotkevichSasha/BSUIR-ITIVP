@@ -5,9 +5,7 @@ import './chat.css';
 
 const rooms = ['Общий', 'Rocket League', 'Cyberpunk 2077'];
 
-export default function Chat({ accountName = '' }) {
-  const [name, setName] = useState('');
-  const playerName = accountName || name.trim();
+export default function Chat({ accountName, token, onUnauthorized }) {
   const [room, setRoom] = useState(rooms[0]);
   const [session, setSession] = useState(null);
   const [socket, setSocket] = useState(null);
@@ -21,26 +19,26 @@ export default function Chat({ accountName = '' }) {
   useEffect(() => {
     if (!session) return;
     const connection = io({
-      auth: session, autoConnect: false,
+      auth: { room: session.room, token }, autoConnect: false,
     });
     connection.on('connect', () => { setConnected(true); setNotice(''); });
     connection.on('disconnect', () => { setConnected(false); setPresence(null); });
     connection.on('connect_error', error => setNotice('Ошибка подключения: ' + error.message));
+    connection.on('session:expired', onUnauthorized);
     connection.on('history', setMessages);
     connection.on('chat:message', message => setMessages(items => [...items.slice(-29), message]));
     connection.on('presence', setPresence);
     setSocket(connection);
     connection.connect();
     return () => { connection.removeAllListeners(); connection.disconnect(); };
-  }, [session]);
+  }, [session, token, onUnauthorized]);
 
   function join(event) {
     event.preventDefault();
-    if (!playerName) return;
     setMessages([]);
     setPresence(null);
     setNotice('');
-    setSession({ name: playerName, room });
+    setSession({ room });
   }
 
   function leave() {
@@ -73,7 +71,7 @@ export default function Chat({ accountName = '' }) {
     <h1>Чат игроков</h1>
     {session ? <>
       <div className="chat-info">
-        <strong>{session.room} · {session.name}</strong>
+        <strong>{session.room} · {accountName}</strong>
         <span>{connected ? 'В сети: ' + (presence?.count ?? '…') : 'Соединение прервано'}</span>
         <button type="button" disabled={pending} onClick={leave}>Покинуть комнату</button>
       </div>
@@ -90,13 +88,11 @@ export default function Chat({ accountName = '' }) {
         <button disabled={!connected || pending || !text.trim()}>Отправить</button>
       </form>
     </> : <form onSubmit={join} className="chat-form">
-      {accountName
-        ? <p>Вы входите как <strong>{accountName}</strong></p>
-        : <label>Имя игрока<input value={name} maxLength={24} onChange={e => setName(e.target.value)} required /></label>}
+      <p>Вы входите как <strong>{accountName}</strong></p>
       <label>Комната<select value={room} onChange={e => setRoom(e.target.value)}>
         {rooms.map(value => <option key={value}>{value}</option>)}
       </select></label>
-      <button disabled={!playerName}>Войти в чат</button>
+      <button>Войти в чат</button>
     </form>}
     {notice && <p role="alert">{notice}</p>}
   </section>;
