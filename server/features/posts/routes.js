@@ -66,14 +66,33 @@ router.delete('/:id', async (req, res) => {
 // Атомарное добавление вложенного комментария без отдельной коллекции.
 router.post('/:id/comments', async (req, res) => {
   const body = req.body;
-  if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => !['author', 'text'].includes(k))
-    || typeof body.author !== 'string' || !body.author.trim() || body.author.length > 80
-    || typeof body.text !== 'string' || !body.text.trim() || body.text.length > 1000) return res.status(400).json({ error: 'Enter author (1–80) and text (1–1000)' });
+  if (!validComment(body)) return res.status(400).json({ error: 'Введите от 1 до 1000 символов.' });
   const post = await Post.findOneAndUpdate({ _id: req.params.id, 'comments.99': { $exists: false } },
-    { $push: { comments: { author: body.author.trim(), text: body.text.trim() } } },
+    { $push: { comments: { author: req.user.name, authorId: req.user.id, text: body.text.trim() } } },
     { returnDocument: 'after', runValidators: true });
   if (post) return res.status(201).json(post);
   return res.status(await Post.exists({ _id: req.params.id }) ? 409 : 404).json({ error: 'Post not found or comment limit reached' });
+});
+
+function validComment(body) {
+  return body && Object.keys(body).length === 1 && typeof body.text === 'string'
+    && body.text.trim().length > 0 && body.text.trim().length <= 1000;
+}
+
+router.patch('/:id/comments/:commentId', async (req, res) => {
+  if (!validComment(req.body)) return res.status(400).json({ error: 'Введите от 1 до 1000 символов.' });
+  const post = await Post.findOneAndUpdate({
+    _id: req.params.id, comments: { $elemMatch: { _id: req.params.commentId, authorId: req.user.id } },
+  }, { $set: { 'comments.$.text': req.body.text.trim() } }, { returnDocument: 'after', runValidators: true });
+  return post ? res.json(post) : res.status(404).json({ error: 'Комментарий недоступен.' });
+});
+
+router.delete('/:id/comments/:commentId', async (req, res) => {
+  const match = { _id: req.params.commentId, authorId: req.user.id };
+  const post = await Post.findOneAndUpdate({
+    _id: req.params.id, comments: { $elemMatch: match },
+  }, { $pull: { comments: match } }, { returnDocument: 'after' });
+  return post ? res.json(post) : res.status(404).json({ error: 'Комментарий недоступен.' });
 });
 
 // Позиционный оператор $ обновляет выбранный элемент массива, $inc — счётчик.

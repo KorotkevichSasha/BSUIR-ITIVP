@@ -5,6 +5,7 @@ const limits = require('./limits.json');
 const requiredText = max => ({ type: String, required: true, trim: true, maxlength: max });
 const commentSchema = new Schema({
   author: requiredText(80),
+  authorId: { type: Schema.Types.ObjectId, ref: 'MongoUser' },
   text: requiredText(1000),
   likesCount: { type: Number, default: 0, min: 0, max: 2147483647, validate: Number.isInteger },
   createdAt: { type: Date, default: Date.now },

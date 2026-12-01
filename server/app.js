@@ -3,6 +3,7 @@ const path = require('node:path');
 const { mongoose } = require('./config/db');
 const { router: authRouter } = require('./features/auth/routes');
 const { router: postsRouter } = require('./features/posts/routes');
+const bookmarksRouter = require('./features/bookmarks/routes');
 
 const app = express();
 if (process.env.TRUST_PROXY === '1') app.set('trust proxy', 1);
@@ -19,6 +20,7 @@ app.get('/health', async (_req, res) => {
 });
 app.use('/auth', authRouter);
 app.use('/posts', postsRouter);
+app.use('/bookmarks', bookmarksRouter);
 app.use((_req, res) => res.status(404).json({ error: 'Route not found' }));
 app.use((error, _req, res, next) => {
   if (res.headersSent) return next(error);

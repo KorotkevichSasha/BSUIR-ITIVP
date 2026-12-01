@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { addPost, deletePost as removePost, fetchPosts, updatePost } from '../../lib/api.js';
+import { addPost, changeComment, deletePost as removePost, fetchPosts, updatePost } from '../../lib/api.js';
 import { EMPTY_FORM, LIMITS, MEDIA_TYPES } from './data.js';
 import PostForm from './PostForm.jsx';
 import PostCard from './PostCard.jsx';
 
 const noop = () => {};
 
-export default function PostList({ accountName = '', onLogout = noop, onUnauthorized = noop }) {
+export default function PostList({ accountName = '', accountId, onLogout = noop, onUnauthorized = noop }) {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -133,6 +133,23 @@ export default function PostList({ accountName = '', onLogout = noop, onUnauthor
     }
   }
 
+  async function saveComment(postId, commentId, text) {
+    if (locked) return false;
+    setPending('Сохраняем комментарии…');
+    setError('');
+    try {
+      const saved = await changeComment(postId, commentId, text);
+      setPosts(previous => previous.map(post => post.id === postId ? saved : post));
+      return true;
+    } catch (cause) {
+      setError(cause.message);
+      if (cause.status === 401) onUnauthorized();
+      return false;
+    } finally {
+      setPending('');
+    }
+  }
+
   const query = search.trim().toLocaleLowerCase('ru-RU');
   const visiblePosts = posts.filter(post => (type === 'all' || post.mediaType === type)
     && `${post.title} ${post.game} ${post.description}`.toLocaleLowerCase('ru-RU').includes(query));
@@ -179,7 +196,8 @@ export default function PostList({ accountName = '', onLogout = noop, onUnauthor
           </div>
           <p className="feedback" role="status">{message}</p>
           <div className="post-list">
-            {visiblePosts.map(post => <PostCard key={post.id} post={post} onEdit={editPost} onDelete={deletePost} disabled={locked} />)}
+            {visiblePosts.map(post => <PostCard key={post.id} post={post} onEdit={editPost} onDelete={deletePost}
+              accountId={accountId} onComment={saveComment} disabled={locked} />)}
             {!loading && !loadError && visiblePosts.length === 0 && <div className="empty-state"><h3>{posts.length ? 'Ничего не найдено' : 'Коллекция пока пуста'}</h3>
               <p>{posts.length ? 'Попробуйте изменить поиск или тип материала.' : 'Добавьте первую публикацию с помощью формы.'}</p></div>}
           </div>

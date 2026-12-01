@@ -72,3 +72,8 @@ footer { border-top: 1px solid #dce3df; padding: 22px; text-align: center; font-
 @media (max-width: 1260px) { main { padding-left: 30px; padding-right: 30px; } }
 @media (max-width: 900px) { .workspace { grid-template-columns: 285px minmax(0, 1fr); gap: 20px; } .filters { grid-template-columns: 1fr 1fr; } .filters > div:first-child { grid-column: 1 / -1; } .header-note { display: none; } .card-bottom { align-items: start; flex-direction: column; } }
 @media (max-width: 650px) { main { padding: 28px 18px; } .site-header { padding: 18px; gap: 12px; } .brand { font-size: 16px; } .lab-label { font-size: 9px; } .intro { align-items: start; gap: 16px; } h1 { font-size: 28px; } .intro-text { line-height: 1.7; } .summary { min-width: 95px; padding-left: 15px; font-size: 10px; } .summary strong { font-size: 38px; } .workspace { grid-template-columns: 1fr; gap: 28px; } .panel { padding: 20px; } .collection-title { flex-wrap: wrap; } .card-bottom { flex-direction: row; align-items: center; flex-wrap: wrap; } }
+.post-comments { margin-top: 1rem; }
+.post-comments summary { cursor: pointer; font-weight: 600; }
+.post-comments ul { list-style: none; padding: 0; }
+.post-comments li { padding: .7rem 0; border-bottom: 1px solid currentColor; }
+.post-comments p { overflow-wrap: anywhere; }

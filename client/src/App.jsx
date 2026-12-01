@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Gamepad2, MessageCircle } from 'lucide-react';
 import Chat from './features/chat/Chat.jsx';
+import Bookmarks from './features/bookmarks/Bookmarks.jsx';
 import PostList from './features/posts/PostList.jsx';
 import AuthForm from './features/auth/AuthForm.jsx';
 import { clearToken, fetchProfile, readToken } from './lib/api.js';
@@ -60,10 +61,13 @@ export default function App() {
       <header className="site-header">
         <a className="brand" href="/"><span className="brand-mark"><Gamepad2 size={20} aria-hidden="true" /></span> GAME<span>MEDIA</span></a>
         <span className="header-note">Скриншоты и видео из игр</span>
-        {profile && <a className="chat-nav-link icon-link" href="/chat"><MessageCircle size={16} aria-hidden="true" /> Чат игроков</a>}
+        {profile && <><a className="chat-nav-link icon-link" href="/bookmarks">Мои закладки</a>
+          <a className="chat-nav-link icon-link" href="/chat"><MessageCircle size={16} aria-hidden="true" /> Чат игроков</a></>}
       </header>
       <main id="main">
-        {token && !verificationToken ? <PostList accountName={accountName} onLogout={logout} onUnauthorized={onUnauthorized} />
+        {token && !verificationToken ? window.location.pathname === '/bookmarks'
+          ? <Bookmarks onUnauthorized={onUnauthorized} />
+          : <PostList accountName={accountName} accountId={profile?.id} onLogout={logout} onUnauthorized={onUnauthorized} />
           : <AuthForm onAuthenticated={onAuthenticated} notice={notice || (window.location.pathname === '/chat' ? 'Войди, чтобы открыть чат игроков.' : '')} verificationToken={verificationToken} onDismissVerification={() => setVerificationToken('')} />}
       </main>
       <footer>Game Media · Короткевич А. Г.</footer>

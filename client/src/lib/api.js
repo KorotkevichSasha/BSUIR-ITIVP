@@ -47,6 +47,16 @@ export const fetchPosts = signal => request('/posts', { signal });
 export const addPost = body => request('/posts', { method: 'POST', body });
 export const updatePost = (id, body) => request(`/posts/${id}`, { method: 'PUT', body });
 export const deletePost = id => request(`/posts/${id}`, { method: 'DELETE' });
+export function changeComment(postId, commentId, text) {
+  const path = `/posts/${postId}/comments`;
+  if (!commentId) return request(path, { method: 'POST', body: { text } });
+  return request(`${path}/${commentId}`, text === undefined
+    ? { method: 'DELETE' } : { method: 'PATCH', body: { text } });
+}
+export const fetchBookmarks = signal => request('/bookmarks', { signal });
+export const saveBookmark = (id, body) => request(id ? `/bookmarks/${id}` : '/bookmarks',
+  { method: id ? 'PUT' : 'POST', body });
+export const deleteBookmark = id => request(`/bookmarks/${id}`, { method: 'DELETE' });
 export const login = body => request('/auth/login', { method: 'POST', body, auth: false });
 export const register = body => request('/auth/register', { method: 'POST', body, auth: false });
 export const registerUsername = body => request('/auth/register-username', { method: 'POST', body, auth: false });

@@ -1,8 +1,9 @@
 import { MEDIA_TYPES } from './data.js';
 import { ArrowUpRight } from 'lucide-react';
 import { mediaLink } from '../../lib/api.js';
+import PostComments from './PostComments.jsx';
 
-export default function PostCard({ post, onEdit, onDelete, disabled }) {
+export default function PostCard({ post, onEdit, onDelete, disabled, accountId, onComment }) {
   const url = mediaLink(post.mediaUrl);
   const localMedia = url && post.mediaUrl.startsWith('/media/');
   return (
@@ -26,6 +27,7 @@ export default function PostCard({ post, onEdit, onDelete, disabled }) {
             aria-label={`Удалить: ${post.title}`}>Удалить</button>
         </div>
       </div>
+      <PostComments post={post} accountId={accountId} onComment={onComment} disabled={disabled} />
     </article>
   );
 }
